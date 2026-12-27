@@ -73,11 +73,15 @@ function positionQty(positions, symbol) {
 }
 
 async function placeOrder(state, symbol, side, qty, effect) {
+  // Perp contracts trade in 0.00001 steps; floor to that increment or the
+  // venue refuses the order (qty_increment). Never round up past target.
+  const stepped = Math.floor(qty / 0.00001) * 0.00001;
+  if (stepped <= 0) { console.log("skip sub-increment qty", symbol, qty); return null; }
   state.counter += 1;
   const body = {
     client_order_id: `mf1.${COMMIT8}.${state.counter}`,
     symbol, asset_class: "crypto", side,
-    qty: qty.toFixed(6).replace(/0+$/, "").replace(/\.$/, ".0"),
+    qty: stepped.toFixed(5).replace(/0+$/, "").replace(/\.$/, ".0"),
     type: "market", time_in_force: "gtc", position_effect: effect,
   };
   const ans = await api("/v1/orders", { method: "POST", body: JSON.stringify(body) });
