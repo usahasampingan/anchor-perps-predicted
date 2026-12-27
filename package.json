@@ -1,0 +1,1 @@
+{"description":"Ultra-conservative crypto perps paper bot for make.fun predicted-perps-week-01","name":"anchor-perps-predicted","private":true,"scripts":{"bind":"node bind.mjs","bot":"node bot.mjs","close":"BOT_MODE=close node bot.mjs"},"type":"module"}
