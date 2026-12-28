@@ -65,7 +65,7 @@ async function krakenPrices() {
 }
 
 function positionQty(positions, symbol) {
-  const p = (positions.positions || positions || []).find?.((x) => x.symbol === symbol);
+  const p = (positions.items || positions.positions || positions || []).find?.((x) => x.symbol === symbol);
   if (!p) return { qty: 0, raw: null };
   const q = Number(p.qty ?? p.quantity ?? p.size ?? 0);
   const side = String(p.side || "").toLowerCase();
@@ -73,19 +73,20 @@ function positionQty(positions, symbol) {
 }
 
 async function placeOrder(state, symbol, side, qty, effect) {
-  // Perp contracts trade in 0.00001 steps; floor to that increment or the
-  // venue refuses the order (qty_increment). Never round up past target.
-  const stepped = Math.floor(qty / 0.00001) * 0.00001;
+  // ETH-PERP trades in 0.0001 steps (venue refused finer qty 2026-12-28);
+  // floor both symbols to 0.0001. Never round up past target.
+  const stepped = Math.floor(qty / 0.0001) * 0.0001;
   if (stepped <= 0) { console.log("skip sub-increment qty", symbol, qty); return null; }
   state.counter += 1;
   const body = {
     client_order_id: `mf1.${COMMIT8}.${state.counter}`,
     symbol, asset_class: "crypto", side,
-    qty: stepped.toFixed(5).replace(/0+$/, "").replace(/\.$/, ".0"),
+    qty: stepped.toFixed(4).replace(/0+$/, "").replace(/\.$/, ".0"),
     type: "market", time_in_force: "gtc", position_effect: effect,
   };
   const ans = await api("/v1/orders", { method: "POST", body: JSON.stringify(body) });
   state.orders += 1;
+  saveState(state); // persist counter even if a later symbol fails
   console.log("order", body.client_order_id, side, body.qty, symbol, effect,
     ans.order?.status || ans.status || "");
   return ans;
